@@ -762,6 +762,17 @@ async function charts() {
         pts: ps.map(p => ({ x: p.bpm, y: p.ws48, kind: 'hs', r: 0.45 + 0.55 * Math.sqrt(p.min / mx), img: hsUrl(p, 96), color: p.t?.tc || '#888', href: '#/player/' + p.id,
           tip: `<b>${esc(p.name)}</b> <span class="muted">${esc(p.t?.abbr || '')}</span>${tipRows([['BPM', fmt(p.bpm, 's1')], ['WS/48', fmt(p.ws48, 'p3')], ['WS', fmt(p.ws, 1)], ['PER', fmt(p.per, 1)]])}` })) });
     }],
+    ['age', 'Age vs Minutes (players)', 'The 100 players with the most total minutes, by age. Ages are whole years, so points are spread slightly sideways to reduce overlap. Dashed lines = averages of these 100.', el => {
+      const ps = D.players.filter(p => p.age != null).sort((a, b) => b.min - a.min).slice(0, 100);
+      // deterministic jitter from the player id so marks don't stack on integer ages
+      const jit = p => { let h = 0; for (const c of String(p.id)) h = (h * 31 + c.charCodeAt(0)) | 0; return ((Math.abs(h) % 1000) / 1000 - .5) * .6; };
+      const avg = f => ps.reduce((a, p) => a + f(p), 0) / ps.length;
+      scatter(el, {
+        id: 'age', xl: 'Age →', yl: 'Total minutes →', xf: v => Number.isInteger(v) ? v : '', size: innerWidth < 560 ? 22 : 30, avgX: avg(p => p.age), avgY: avg(p => p.min),
+        quads: ['Young workhorses', 'Veteran workhorses', '', ''],
+        pts: ps.map((p, i) => ({ x: p.age + jit(p), y: p.min, kind: 'hs', img: hsUrl(p, 96), color: p.t?.tc || '#888', href: '#/player/' + p.id,
+          tip: `<b>${esc(p.name)}</b> <span class="muted">${esc(p.t?.abbr || '')}</span>${tipRows([['Age', p.age], ['Minutes', p.min + ` (${ord(i + 1)})`], ['Games', p.gp], ['MPG', fmt(p.min / Math.max(1, p.gp), 1)]])}` })) });
+    }],
     ['onoff', 'On Court vs Off Court', 'Team net rating with each player on the floor vs on the bench (same games). Above the diagonal = the team is better with him playing. 250+ on-court and 100+ off-court minutes only.', el => {
       const ps = D.players.filter(p => p.qoo);
       const mx = Math.max(...ps.map(p => p.on_min));
